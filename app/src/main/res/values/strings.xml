@@ -1,0 +1,111 @@
+<resources>
+    <string name="app_name">Squad Trip</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Trip</string>
+    <string name="nav_chat">Chat</string>
+    <string name="nav_reels">Reels</string>
+    <string name="nav_games">Games</string>
+
+    <!-- Auth -->
+    <string name="auth_title">Squad Trip</string>
+    <string name="auth_subtitle">Plan the countdown, chat with your crew, share reels, and play mountain games together.</string>
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="auth_privacy_note">Only your chosen display name and animal avatar are visible to your squad.</string>
+    <string name="auth_setup_title">Pick your squad identity</string>
+    <string name="auth_setup_subtitle">Choose an animal avatar and display name for chat and the trip roster.</string>
+    <string name="auth_name_label">Display name</string>
+    <string name="auth_name_hint">e.g. Kabir, Snow Fox</string>
+    <string name="auth_save_profile">Join the Squad</string>
+    <string name="auth_update_profile">Save Profile</string>
+    <string name="auth_name_error">Enter a name between 1 and 40 characters.</string>
+
+    <!-- Home -->
+    <string name="home_greeting">Hi %1$s!</string>
+    <string name="home_countdown_heading">Trip starts in</string>
+    <string name="home_countdown_arrived">Trip day is here! Let\'s go!</string>
+    <string name="home_countdown_unset">Pick a date to start the countdown</string>
+    <string name="home_set_date">Set trip date</string>
+    <string name="home_change_date">Change date</string>
+    <string name="home_days">DAYS</string>
+    <string name="home_hours">HRS</string>
+    <string name="home_minutes">MIN</string>
+    <string name="home_seconds">SEC</string>
+    <string name="home_alerts_title">Milestone alerts</string>
+    <string name="home_alerts_subtitle">Notify at 7, 3, 1, and 0 days left</string>
+    <string name="home_alerts_enabled">Alerts on</string>
+    <string name="home_alerts_enable">Enable</string>
+    <string name="home_alerts_denied">Notification permission is off. Enable it in Settings to receive milestone alerts.</string>
+    <string name="home_snow_toggle">Snowfall effect</string>
+    <string name="home_squad_title">The Squad (%1$d)</string>
+    <string name="home_squad_empty">No squad members yet. Share the app to invite your crew!</string>
+    <string name="home_edit_profile">Edit profile</string>
+    <string name="home_sign_out">Sign out</string>
+    <string name="home_date_saved">Trip date saved for the whole squad!</string>
+    <string name="home_you_badge">YOU</string>
+
+    <!-- Chat -->
+    <string name="chat_title">Squad Chat</string>
+    <string name="chat_subtitle">Live messages &amp; quick reactions</string>
+    <string name="chat_empty_title">Say hello to the crew!</string>
+    <string name="chat_empty_subtitle">Drop the first message, coordinate packing, or hype up the trip.</string>
+    <string name="chat_input_placeholder">Message the squad...</string>
+    <string name="chat_send_cd">Send message</string>
+    <string name="chat_delete_cd">Delete message</string>
+
+    <!-- Reels -->
+    <string name="reels_title">Trip Reels</string>
+    <string name="reels_subtitle">Share inspiration videos &amp; clips</string>
+    <string name="reels_add_button">Add Reel</string>
+    <string name="reels_empty_title">No reels yet</string>
+    <string name="reels_empty_subtitle">Save your favorite mountain clips or Instagram reels for the squad.</string>
+    <string name="reels_sheet_title">Share a new reel</string>
+    <string name="reels_title_label">Reel title</string>
+    <string name="reels_title_hint">e.g. Snow cabin vibes</string>
+    <string name="reels_link_label">Video URL</string>
+    <string name="reels_link_hint">https://instagram.com/reel/...</string>
+    <string name="reels_link_error">Please enter a valid http:// or https:// link.</string>
+    <string name="reels_save">Post Reel</string>
+    <string name="reels_share">Share</string>
+    <string name="reels_open">Open</string>
+    <string name="reels_delete_cd">Delete reel</string>
+    <string name="reels_added">Reel added to the squad feed!</string>
+    <string name="reels_deleted">Reel removed.</string>
+    <string name="reels_copy_fallback">Link copied to clipboard.</string>
+    <string name="reels_by_format">%1$s %2$s</string>
+
+    <!-- Games -->
+    <string name="games_title">Camp Games</string>
+    <string name="games_subtitle">Quick local games while you wait</string>
+    <string name="games_memory_tab">Memory</string>
+    <string name="games_tap_tab">Critter Tap</string>
+    <string name="games_memory_moves">Moves: %1$d</string>
+    <string name="games_memory_matched">Pairs: %1$d / 6</string>
+    <string name="games_memory_restart">New Game</string>
+    <string name="games_memory_win">You matched every animal in %1$d moves!</string>
+    <string name="games_tap_time">Time: %1$ds</string>
+    <string name="games_tap_score">Score: %1$d</string>
+    <string name="games_tap_best">Best: %1$d</string>
+    <string name="games_tap_start">Start Rush</string>
+    <string name="games_tap_play_again">Play Again</string>
+    <string name="games_tap_hint">Tap the critters before they vanish!</string>
+    <string name="games_tap_over">Time\'s up! Final score: %1$d</string>
+
+    <!-- Errors & General -->
+    <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="retry">Retry</string>
+    <string name="cancel">Cancel</string>
+    <string name="confirm">Save</string>
+    <string name="loading">Loading...</string>
+    <string name="notif_channel_name">Trip Milestones</string>
+    <string name="notif_channel_desc">Countdown reminders at 7, 3, 1, and 0 days before the squad trip.</string>
+    <string name="notif_enabled_title">Squad Trip Alerts Active</string>
+    <string name="notif_enabled_body">You\'ll get notified at 7, 3, 1, and 0 days left!</string>
+    <string name="notif_today_title">Trip day is here!</string>
+    <string name="notif_today_body">Grab your bags — the squad is waiting!</string>
+    <string name="notif_countdown_title">%1$d day(s) until Squad Trip!</string>
+    <string name="notif_countdown_body">Check your packing list and hype up the chat.</string>
+    <string name="cd_alpine_hero">Snowy alpine mountain peaks at golden hour with a cozy cabin</string>
+    <string name="cd_auth_art">Winter mountain camp under starry twilight sky</string>
+    <string name="cd_reels_empty">Film reel and camera lens resting on snow</string>
+</resources>

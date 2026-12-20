@@ -1,0 +1,160 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Entity Validation Helpers ---
+    function isValidUser(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+             data.avatar is string && data.avatar.size() >= 1 && data.avatar.size() <= 16 &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidTrip(data) {
+      return data.date is string && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+             (!('title' in data) || (data.title is string && data.title.size() >= 1 && data.title.size() <= 60)) &&
+             data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidMessage(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+             data.avatar is string && data.avatar.size() >= 1 && data.avatar.size() <= 16 &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 500 &&
+             data.reacts is map && data.reacts.size() <= 12 &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidReel(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.link is string && data.link.size() >= 8 && data.link.size() <= 500 &&
+             data.link.matches('^https?://.+') &&
+             data.by is string && data.by.size() >= 1 && data.by.size() <= 40 &&
+             data.avatar is string && data.avatar.size() >= 1 && data.avatar.size() <= 16 &&
+             data.createdAt is timestamp;
+    }
+
+    // --- Public Squad Profiles (display name & emoji avatar only; NO PII) ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'name', 'avatar', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'avatar', 'createdAt', 'updatedAt']) &&
+                       isValidUser(incoming()) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isValidUser(incoming()) &&
+                       isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'avatar', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // --- Shared Squad Trip Countdown (/trip/main) ---
+    match /trip/{tripId} {
+      allow get: if isSignedIn() && tripId == 'main';
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       tripId == 'main' &&
+                       incoming().updatedBy == request.auth.uid &&
+                       incoming().keys().hasAll(['date', 'updatedBy', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['date', 'title', 'updatedBy', 'updatedAt']) &&
+                       isValidTrip(incoming()) &&
+                       isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isValidTrip(incoming()) &&
+                       isSignedIn() &&
+                       tripId == 'main' &&
+                       incoming().updatedBy == request.auth.uid &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['date', 'title', 'updatedBy', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // --- Shared Squad Group Chat ---
+    match /messages/{messageId} {
+      allow get: if isSignedIn() && isValidId(messageId);
+      allow list: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+                       isValidId(messageId) &&
+                       incoming().uid == request.auth.uid &&
+                       incoming().keys().hasAll(['uid', 'name', 'avatar', 'text', 'reacts', 'createdAt']) &&
+                       incoming().keys().hasOnly(['uid', 'name', 'avatar', 'text', 'reacts', 'createdAt']) &&
+                       isValidMessage(incoming()) &&
+                       isValidTimestamp(incoming().createdAt);
+
+      // Action-based update: squad members may only update emoji reaction counts
+      allow update: if isValidMessage(incoming()) &&
+                       isSignedIn() &&
+                       isValidId(messageId) &&
+                       incoming().uid == existing().uid &&
+                       incoming().name == existing().name &&
+                       incoming().avatar == existing().avatar &&
+                       incoming().text == existing().text &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['reacts']);
+
+      allow delete: if isSignedIn() && isValidId(messageId) && existing().uid == request.auth.uid;
+    }
+
+    // --- Shared Squad Reels ---
+    match /reels/{reelId} {
+      allow get: if isSignedIn() && isValidId(reelId);
+      allow list: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+                       isValidId(reelId) &&
+                       incoming().uid == request.auth.uid &&
+                       incoming().keys().hasAll(['uid', 'title', 'link', 'by', 'avatar', 'createdAt']) &&
+                       incoming().keys().hasOnly(['uid', 'title', 'link', 'by', 'avatar', 'createdAt']) &&
+                       isValidReel(incoming()) &&
+                       isValidTimestamp(incoming().createdAt);
+
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(reelId) && existing().uid == request.auth.uid;
+    }
+  }
+}

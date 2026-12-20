@@ -1,0 +1,6 @@
+{
+  "name": "Squad Trip",
+  "description": "Alpine squad trip planner with live countdown, group chat, shared reels, and mini games.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

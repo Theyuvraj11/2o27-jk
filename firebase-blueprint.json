@@ -1,0 +1,143 @@
+{
+  "entities": {
+    "SquadMember": {
+      "title": "SquadMember",
+      "description": "Public squad member profile with display name and animal emoji avatar (no PII).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name shown to the squad (1-40 chars)."
+        },
+        "avatar": {
+          "type": "string",
+          "description": "Selected animal emoji avatar (1-16 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "name", "avatar", "createdAt", "updatedAt"]
+    },
+    "TripConfig": {
+      "title": "TripConfig",
+      "description": "Shared squad trip countdown target date and optional trip title.",
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "description": "Target trip start date in YYYY-MM-DD format."
+        },
+        "title": {
+          "type": "string",
+          "description": "Optional custom trip title (1-60 chars)."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "Firebase Auth UID of the squad member who last updated the date."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["date", "updatedBy", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Realtime squad chat message with emoji reaction counters.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Author Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Author display name snapshot (1-40 chars)."
+        },
+        "avatar": {
+          "type": "string",
+          "description": "Author emoji avatar snapshot (1-16 chars)."
+        },
+        "text": {
+          "type": "string",
+          "description": "Message body (1-500 chars)."
+        },
+        "reacts": {
+          "type": "object",
+          "description": "Map of emoji string to integer reaction count (max 12 keys)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["uid", "name", "avatar", "text", "reacts", "createdAt"]
+    },
+    "SharedReel": {
+      "title": "SharedReel",
+      "description": "Trip video/reel link shared by a squad member.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Creator Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Reel title (1-100 chars)."
+        },
+        "link": {
+          "type": "string",
+          "description": "HTTPS/HTTP URL to the reel (8-500 chars)."
+        },
+        "by": {
+          "type": "string",
+          "description": "Creator display name snapshot (1-40 chars)."
+        },
+        "avatar": {
+          "type": "string",
+          "description": "Creator emoji avatar snapshot (1-16 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["uid", "title", "link", "by", "avatar", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/SquadMember" },
+      "description": "Public squad member profiles (display name and emoji avatar only, no PII)."
+    },
+    "/trip/{tripId}": {
+      "schema": { "$ref": "#/entities/TripConfig" },
+      "description": "Shared trip countdown configuration stored at /trip/main."
+    },
+    "/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Shared squad group chat messages with atomic emoji reaction counters."
+    },
+    "/reels/{reelId}": {
+      "schema": { "$ref": "#/entities/SharedReel" },
+      "description": "Shared trip reels feed with owner-only deletion."
+    }
+  }
+}
