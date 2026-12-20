@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - master
   workflow_dispatch:
 
 permissions:
@@ -15,14 +16,12 @@ concurrency:
 
 jobs:
   build-and-release:
-    name: Build Trip-debug.apk & Update latest-apk Release
+    name: Build Trip-debug.apk & Publish Release
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -30,22 +29,36 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK licenses
+        run: |
+          if [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          elif command -v sdkmanager >/dev/null 2>&1; then
+            yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          fi
+          echo "ANDROID_HOME=${ANDROID_HOME:-unset}"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Restore debug keystore from base64
+      - name: Restore debug keystore
         run: |
           if [ -f debug.keystore ]; then
-            echo "debug.keystore already exists."
+            echo "Using existing debug.keystore."
           elif [ -f debug.keystore.base64 ]; then
             base64 -d debug.keystore.base64 > debug.keystore
             echo "Decoded debug.keystore from debug.keystore.base64."
           else
-            echo "::error::Neither debug.keystore nor debug.keystore.base64 was found in the repository."
-            exit 1
+            echo "::warning::debug.keystore.base64 missing; generating a temporary debug keystore."
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
           fi
           ls -lh debug.keystore
 
@@ -55,12 +68,13 @@ jobs:
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --stacktrace --no-daemon
 
-      - name: Prepare Trip-debug.apk and build metadata
+      - name: Copy and verify Trip-debug.apk
         id: meta
         run: |
           APK_SOURCE="app/build/outputs/apk/debug/app-debug.apk"
           if [ ! -s "$APK_SOURCE" ]; then
-            echo "::error::Built APK not found or empty at $APK_SOURCE"
+            echo "::error::APK not found at $APK_SOURCE"
+            find app/build/outputs -maxdepth 4 2>/dev/null || true
             exit 1
           fi
           cp "$APK_SOURCE" Trip-debug.apk
@@ -82,33 +96,39 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Update latest-apk tag
+      - name: Publish Trip-debug.apk to latest-apk GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -fa latest-apk -m "Trip APK build #${{ github.run_number }} (${{ steps.meta.outputs.short_sha }})"
-          git push origin refs/tags/latest-apk --force
+          TAG="latest-apk"
+          TITLE="Latest Trip APK (Build #${{ github.run_number }})"
+          cat > release-notes.md <<EOF
+          ## Trip — Latest Android APK
 
-      - name: Publish Trip-debug.apk to GitHub Releases
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: latest-apk
-          name: "Latest Trip APK (Build #${{ github.run_number }})"
-          files: Trip-debug.apk
-          make_latest: "true"
-          prerelease: false
-          draft: false
-          body: |
-            ## Trip — Latest Android APK
+          - **Direct Download:** [Trip-debug.apk](${{ steps.meta.outputs.download_url }})
+          - **Build Number:** \`#${{ github.run_number }}\`
+          - **Commit ID:** \`${{ github.sha }}\` (\`${{ steps.meta.outputs.short_sha }}\`)
+          - **Branch:** \`${{ github.ref_name }}\`
+          - **APK Size:** \`${{ steps.meta.outputs.apk_size }}\`
+          - **Built At:** \`${{ steps.meta.outputs.build_date }}\`
 
-            - **Direct Download:** [Trip-debug.apk](${{ steps.meta.outputs.download_url }})
-            - **Build Number:** `#${{ github.run_number }}`
-            - **Commit ID:** `${{ github.sha }}` (`${{ steps.meta.outputs.short_sha }}`)
-            - **Branch:** `${{ github.ref_name }}`
-            - **APK Size:** `${{ steps.meta.outputs.apk_size }}`
-            - **Built At:** `${{ steps.meta.outputs.build_date }}`
+          > Tap **Trip-debug.apk** above (not the Source code zip/tar.gz archives) to download the installable Android APK directly.
+          EOF
 
-            > Tap the `Trip-debug.apk` link above (not the Source code zip/tar.gz archives) to download the installable Android APK directly.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" Trip-debug.apk --clobber
+            gh release edit "$TAG" \
+              --title "$TITLE" \
+              --notes-file release-notes.md \
+              --target "${{ github.sha }}" \
+              --latest
+          else
+            gh release create "$TAG" Trip-debug.apk \
+              --title "$TITLE" \
+              --notes-file release-notes.md \
+              --target "${{ github.sha }}" \
+              --latest
+          fi
 
       - name: Write job summary
         run: |
