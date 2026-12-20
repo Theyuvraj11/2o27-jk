@@ -1,0 +1,121 @@
+name: Build & Release Trip APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-build-latest-apk
+  cancel-in-progress: true
+
+jobs:
+  build-and-release:
+    name: Build Trip-debug.apk & Update latest-apk Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Restore debug keystore from base64
+        run: |
+          if [ -f debug.keystore ]; then
+            echo "debug.keystore already exists."
+          elif [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+            echo "Decoded debug.keystore from debug.keystore.base64."
+          else
+            echo "::error::Neither debug.keystore nor debug.keystore.base64 was found in the repository."
+            exit 1
+          fi
+          ls -lh debug.keystore
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x gradlew
+
+      - name: Build Debug APK
+        run: ./gradlew :app:assembleDebug --stacktrace --no-daemon
+
+      - name: Prepare Trip-debug.apk and build metadata
+        id: meta
+        run: |
+          APK_SOURCE="app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -s "$APK_SOURCE" ]; then
+            echo "::error::Built APK not found or empty at $APK_SOURCE"
+            exit 1
+          fi
+          cp "$APK_SOURCE" Trip-debug.apk
+          SHORT_SHA="$(git rev-parse --short HEAD)"
+          APK_SIZE="$(du -h Trip-debug.apk | cut -f1)"
+          BUILD_DATE="$(date -u '+%Y-%m-%d %H:%M UTC')"
+          DOWNLOAD_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/latest-apk/Trip-debug.apk"
+          echo "short_sha=$SHORT_SHA" >> "$GITHUB_OUTPUT"
+          echo "apk_size=$APK_SIZE" >> "$GITHUB_OUTPUT"
+          echo "build_date=$BUILD_DATE" >> "$GITHUB_OUTPUT"
+          echo "download_url=$DOWNLOAD_URL" >> "$GITHUB_OUTPUT"
+          ls -lh Trip-debug.apk
+
+      - name: Upload Trip-debug.apk workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Trip-debug-apk
+          path: Trip-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Update latest-apk tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -fa latest-apk -m "Trip APK build #${{ github.run_number }} (${{ steps.meta.outputs.short_sha }})"
+          git push origin refs/tags/latest-apk --force
+
+      - name: Publish Trip-debug.apk to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-apk
+          name: "Latest Trip APK (Build #${{ github.run_number }})"
+          files: Trip-debug.apk
+          make_latest: "true"
+          prerelease: false
+          draft: false
+          body: |
+            ## Trip — Latest Android APK
+
+            - **Direct Download:** [Trip-debug.apk](${{ steps.meta.outputs.download_url }})
+            - **Build Number:** `#${{ github.run_number }}`
+            - **Commit ID:** `${{ github.sha }}` (`${{ steps.meta.outputs.short_sha }}`)
+            - **Branch:** `${{ github.ref_name }}`
+            - **APK Size:** `${{ steps.meta.outputs.apk_size }}`
+            - **Built At:** `${{ steps.meta.outputs.build_date }}`
+
+            > Tap the `Trip-debug.apk` link above (not the Source code zip/tar.gz archives) to download the installable Android APK directly.
+
+      - name: Write job summary
+        run: |
+          {
+            echo "### Trip APK Build #${{ github.run_number }} Succeeded"
+            echo ""
+            echo "- **Direct APK Download:** ${{ steps.meta.outputs.download_url }}"
+            echo "- **Commit:** \`${{ github.sha }}\`"
+            echo "- **APK Size:** \`${{ steps.meta.outputs.apk_size }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
